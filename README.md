@@ -38,14 +38,6 @@ InputStream is = resource.getAsInputStream();
 
 
 
-## Upgrading from 0.4.x
-
-Versions up to 0.4.4 are available only from JitPack, as `com.github.enr:resources`.
-Since 0.5.0 the library is on Maven Central with a new groupId and new packages:
-
-- groupId: `com.github.enr` is now `io.github.enr`
-- packages: `com.github.enr.resources` is now `io.github.enr.resources`
-
 ## Development
 
 Build:
