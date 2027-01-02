@@ -2,7 +2,6 @@ package io.github.enr.resources;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.charset.Charset;
@@ -33,13 +32,7 @@ public class HttpResource implements Resource {
 
   @Override
   public boolean exists() {
-    try {
-      HttpURLConnection connection = HttpConnections.open(url, "HEAD", EXISTS_TIMEOUT_MILLIS, EXISTS_TIMEOUT_MILLIS);
-      connection.disconnect();
-      return true;
-    } catch (Exception e) {
-      return false;
-    }
+    return HttpConnections.exists(url, EXISTS_TIMEOUT_MILLIS, EXISTS_TIMEOUT_MILLIS);
   }
 
   @Override

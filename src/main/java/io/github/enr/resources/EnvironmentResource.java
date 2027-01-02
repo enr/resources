@@ -1,13 +1,11 @@
 package io.github.enr.resources;
 
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.util.Objects;
 
 import io.github.enr.system.EnvironmentSource;
 
@@ -50,45 +48,26 @@ public class EnvironmentResource implements Resource {
     return value;
   }
 
+  /**
+   * Returns the value of the variable. The charset is not used: the value is already a string, there
+   * is nothing to decode.
+   */
   @Override
   public String getAsString(Charset charset) {
-    return new String(getAsBytes(), charset);
+    Objects.requireNonNull(charset, "charset must not be null");
+    return getAsString();
   }
 
   @Override
   public Path getAsPath(PathConversionStrategy strategy) {
-    try {
-      switch (strategy) {
-        case STRICT:
-          throw new ResourceLoadingException(
-              "Cannot convert environment variable to Path with STRICT strategy: %s".formatted(key));
-
-        case LENIENT:
-        case FORCE_TEMPORARY:
-          Path tempFile = Files.createTempFile("env-" + key + "-", ".tmp");
-          boolean success = false;
-          try (InputStream is = getAsInputStream()) {
-            Files.copy(is, tempFile, StandardCopyOption.REPLACE_EXISTING);
-            success = true;
-          } finally {
-            if (!success) {
-              try {
-                Files.deleteIfExists(tempFile);
-              } catch (IOException ignored) {
-              }
-            }
-          }
-          return tempFile;
-
-        default:
-          throw new ResourceLoadingException("Unknown conversion strategy: %s".formatted(strategy));
-      }
-    } catch (ResourceLoadingException e) {
-      throw e;
-    } catch (IOException e) {
-      throw new ResourceLoadingException("Error creating temporary file for environment variable: %s".formatted(key),
-          e);
+    Objects.requireNonNull(strategy, "strategy must not be null");
+    if (strategy == PathConversionStrategy.STRICT) {
+      throw new ResourceLoadingException(
+          "Cannot convert environment variable to Path with STRICT strategy: %s".formatted(key));
     }
+    // the key can contain characters not allowed in a file name
+    String prefix = "env-" + key.replaceAll("[^a-zA-Z0-9_.-]", "_") + "-";
+    return TempFiles.copyToTempFile(prefix, this::getAsInputStream);
   }
 
 }

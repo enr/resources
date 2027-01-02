@@ -38,6 +38,9 @@ abstract class AbstractUrlResource implements Resource {
         return new byte[0];
       }
       return is.readAllBytes();
+    } catch (ResourceLoadingException e) {
+      // already says what went wrong
+      throw e;
     } catch (Exception e) {
       throw new ResourceLoadingException("error loading resource %s".formatted(location), e);
     }
@@ -47,6 +50,9 @@ abstract class AbstractUrlResource implements Resource {
   public InputStream getAsInputStream() {
     try {
       return openStream(urlOrFail(location));
+    } catch (ResourceLoadingException e) {
+      // already says what went wrong
+      throw e;
     } catch (Exception e) {
       throw new ResourceLoadingException("error loading resource %s".formatted(location), e);
     }

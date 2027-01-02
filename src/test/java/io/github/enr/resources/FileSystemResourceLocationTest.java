@@ -13,6 +13,7 @@ import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class FileSystemResourceLocationTest {
 
@@ -94,5 +95,34 @@ class FileSystemResourceLocationTest {
 
     // file:///C:/... form
     assertThat(new FileSystemLocation().get(file.toUri().toString()).getAsString()).isEqualTo("win");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"report [1].txt", "100%.txt", "a{id}.txt", "a^b.txt", "a#b.txt", "a%41 b.txt"})
+  void defaultLoader_shouldReadFilesWithSpecialCharacters(String name, @TempDir Path dir) throws IOException {
+    Path file = dir.resolve(name);
+    Files.writeString(file, "special");
+    String path = FilePath.toSlash(file.toString());
+
+    ResourceLoader loader = ResourceLoader.defaultInstance();
+    assertThat(loader.supports(path)).isTrue();
+    assertThat(loader.get(path).exists()).isTrue();
+    assertThat(loader.get(path).getAsString()).isEqualTo("special");
+    assertThat(loader.get(file.toUri().toString()).getAsString()).isEqualTo("special");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"s3://bucket/key", "http://localhost/foo", "classpath:foo", "env:FOO", "classpath:"})
+  void supports_shouldRejectOtherSchemes(String uri) {
+    assertThat(new FileSystemLocation().supports(uri)).isFalse();
+  }
+
+  @Test
+  void get_shouldAcceptLocalhostAuthority(@TempDir Path dir) throws IOException {
+    Path file = dir.resolve("with space.txt");
+    Files.writeString(file, "local");
+
+    String uri = "file://localhost" + file.toUri().getRawPath();
+    assertThat(new FileSystemLocation().get(uri).getAsString()).isEqualTo("local");
   }
 }

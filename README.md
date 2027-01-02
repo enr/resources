@@ -6,6 +6,8 @@
 
 Library to access resources in agnostic way: classpath, filesystem, url...
 
+Requires Java 25 or later.
+
 
 ## Usage
 
@@ -35,6 +37,21 @@ String str = resource.getAsString();
 byte[] bytes = resource.getAsBytes();
 InputStream is = resource.getAsInputStream();
 ```
+
+Errors are reported as `ResourceLoadingException`.
+
+### Resources as files
+
+```java
+Path path = resource.getAsPath(PathConversionStrategy.LENIENT);
+```
+
+- `STRICT`, the default: only resources that already are files. Be careful with `classpath:`: it works from an IDE, but
+  not when the resource is packaged in a jar
+- `LENIENT`: the original file if there is one, otherwise a temporary copy
+- `FORCE_TEMPORARY`: always a temporary copy
+
+Temporary files are not deleted by the library: delete them when you no longer need them.
 
 
 
