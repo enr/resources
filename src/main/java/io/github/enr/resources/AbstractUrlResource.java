@@ -14,10 +14,16 @@ import java.util.Optional;
 abstract class AbstractUrlResource implements Resource {
 
   private final String location;
+  private final HttpOptions httpOptions;
 
   AbstractUrlResource(String location) {
+    this(location, HttpOptions.defaults());
+  }
+
+  AbstractUrlResource(String location, HttpOptions httpOptions) {
     super();
     this.location = location;
+    this.httpOptions = Objects.requireNonNull(httpOptions, "httpOptions must not be null");
   }
 
   @Override
@@ -73,7 +79,7 @@ abstract class AbstractUrlResource implements Resource {
     Objects.requireNonNull(strategy, "strategy must not be null");
     URL url = urlOrFail(location);
     if (strategy == PathConversionStrategy.FORCE_TEMPORARY) {
-      return TempFiles.copyToTempFile("resource-", this::getAsInputStream);
+      return TempFiles.copyToTempFile("resource-", TempFiles.extensionOf(url.getPath()), this::getAsInputStream);
     }
     Optional<Path> direct = directPath(url);
     if (direct.isPresent()) {
@@ -83,7 +89,7 @@ abstract class AbstractUrlResource implements Resource {
       throw new ResourceLoadingException(
           "Cannot convert URL resource to Path with STRICT strategy: %s".formatted(location));
     }
-    return TempFiles.copyToTempFile("resource-", this::getAsInputStream);
+    return TempFiles.copyToTempFile("resource-", TempFiles.extensionOf(url.getPath()), this::getAsInputStream);
   }
 
   private static Optional<Path> directPath(URL url) {
@@ -104,12 +110,11 @@ abstract class AbstractUrlResource implements Resource {
    */
   protected InputStream openStream(URL url) throws IOException {
     if (HttpConnections.isHttp(url)) {
-      return HttpConnections.openStream(url, HttpConnections.CONNECT_TIMEOUT_MILLIS,
-          HttpConnections.READ_TIMEOUT_MILLIS);
+      return HttpConnections.openStream(url, httpOptions);
     }
     URLConnection connection = url.openConnection();
-    connection.setConnectTimeout(HttpConnections.CONNECT_TIMEOUT_MILLIS);
-    connection.setReadTimeout(HttpConnections.READ_TIMEOUT_MILLIS);
+    connection.setConnectTimeout(httpOptions.connectTimeoutMillis());
+    connection.setReadTimeout(httpOptions.readTimeoutMillis());
     return connection.getInputStream();
   }
 

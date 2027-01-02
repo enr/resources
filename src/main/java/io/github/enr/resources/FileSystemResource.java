@@ -63,7 +63,8 @@ public class FileSystemResource implements Resource {
       throw new ResourceLoadingException("Resource not found %s".formatted(path));
     }
     if (strategy == PathConversionStrategy.FORCE_TEMPORARY) {
-      return TempFiles.copyToTempFile("resource-", this::getAsInputStream);
+      return TempFiles.copyToTempFile("resource-", TempFiles.extensionOf(FilePath.toSlash(path.toString())),
+          this::getAsInputStream);
     }
     return path;
   }

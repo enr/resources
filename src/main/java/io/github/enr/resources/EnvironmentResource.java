@@ -67,7 +67,7 @@ public class EnvironmentResource implements Resource {
     }
     // the key can contain characters not allowed in a file name
     String prefix = "env-" + key.replaceAll("[^a-zA-Z0-9_.-]", "_") + "-";
-    return TempFiles.copyToTempFile(prefix, this::getAsInputStream);
+    return TempFiles.copyToTempFile(prefix, TempFiles.DEFAULT_EXTENSION, this::getAsInputStream);
   }
 
 }

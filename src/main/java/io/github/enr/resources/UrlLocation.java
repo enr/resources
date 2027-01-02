@@ -1,12 +1,23 @@
 package io.github.enr.resources;
 
 import java.net.URI;
+import java.util.Objects;
 
 public class UrlLocation implements ResourceLocation {
 
+  private final HttpOptions httpOptions;
+
+  public UrlLocation() {
+    this(HttpOptions.defaults());
+  }
+
+  public UrlLocation(HttpOptions httpOptions) {
+    this.httpOptions = Objects.requireNonNull(httpOptions, "httpOptions must not be null");
+  }
+
   @Override
   public Resource get(String location) {
-    return new UrlResource(location.trim());
+    return new UrlResource(location.trim(), httpOptions);
   }
 
   @Override
