@@ -3,7 +3,10 @@ package io.github.enr.resources;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -18,11 +21,11 @@ class EnvironmentResourceTest {
   }
 
   @Test
-  void getAsString_withCharset_usesCharsetToDecodeBytesNotIgnoresIt() {
-    EnvironmentResource r = resource("KEY", "hello");
-    // After the fix: getAsString(charset) == new String(getAsBytes(), charset)
-    byte[] bytes = r.getAsBytes();
-    assertThat(r.getAsString(StandardCharsets.UTF_8)).isEqualTo(new String(bytes, StandardCharsets.UTF_8));
+  void getAsString_withCharset_returnsTheValueUnchanged() {
+    EnvironmentResource r = resource("KEY", "perch\u00e9");
+    // the value is already a string: decoding its UTF-8 bytes with another charset would corrupt it
+    assertThat(r.getAsString(StandardCharsets.ISO_8859_1)).isEqualTo("perch\u00e9");
+    assertThat(r.getAsString(StandardCharsets.UTF_8)).isEqualTo("perch\u00e9");
   }
 
   @Test
@@ -61,6 +64,16 @@ class EnvironmentResourceTest {
     assertThat(r.exists()).isTrue();
     assertThat(r.getAsString()).isEmpty();
     assertThat(r.getAsBytes()).isEmpty();
+  }
+
+  @Test
+  void getAsPath_acceptsKeysNotValidAsFileNames() throws IOException {
+    Path path = resource("A/B", "value").getAsPath(PathConversionStrategy.LENIENT);
+    try {
+      assertThat(path).hasContent("value");
+    } finally {
+      Files.deleteIfExists(path);
+    }
   }
 
   private static class MapEnvironmentSource implements EnvironmentSource {

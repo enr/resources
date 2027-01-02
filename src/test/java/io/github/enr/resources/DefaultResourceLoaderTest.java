@@ -68,4 +68,11 @@ class DefaultResourceLoaderTest {
     Files.deleteIfExists(tmp);
   }
 
+  @Test
+  void unsupportedScheme_shouldSayWhatIsSupported() {
+    Resource resource = ResourceLoader.defaultInstance().get("s3://bucket/key");
+    ResourceLoadingException e = Assertions.assertThrows(ResourceLoadingException.class, resource::getAsString);
+    assertThat(e).hasMessage("Unreadable resource s3://bucket/key: not supported by any of "
+        + "[ClasspathLocation, EnvironmentLocation, UrlLocation, FileSystemLocation]");
+  }
 }

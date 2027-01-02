@@ -26,7 +26,8 @@ public interface Resource {
   String getAsString(Charset charset);
 
   /**
-   * Converts this resource to a Path using the specified conversion strategy.
+   * Converts this resource to a Path using the specified conversion strategy. If the result is a
+   * temporary file the caller is responsible for deleting it.
    *
    * @param strategy the conversion strategy to use
    * @return the Path representation of this resource
@@ -35,7 +36,10 @@ public interface Resource {
   Path getAsPath(PathConversionStrategy strategy);
 
   /**
-   * Converts this resource to a Path using the default conversion strategy (STRICT).
+   * Converts this resource to a Path using the default conversion strategy (STRICT). It works only
+   * for resources that are files: a classpath resource is a file when run from a directory of classes
+   * (e.g. in an IDE), but not when it is packaged in a jar. Use
+   * {@link PathConversionStrategy#LENIENT} to support both.
    *
    * @return the Path representation of this resource
    * @throws ResourceLoadingException if the conversion is not possible

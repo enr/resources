@@ -1,7 +1,6 @@
 package io.github.enr.resources;
 
 import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.util.Optional;
@@ -13,8 +12,8 @@ public class UrlResource extends AbstractUrlResource {
   }
 
   /**
-   * Checks that the resource can actually be reached: a HEAD request answering 2xx for HTTP(S) URLs,
-   * a successful open for the other protocols.
+   * Checks that the resource can actually be reached: a 2xx answer for HTTP(S) URLs, a successful
+   * open for the other protocols.
    */
   @Override
   public boolean exists() {
@@ -22,16 +21,12 @@ public class UrlResource extends AbstractUrlResource {
     if (url.isEmpty()) {
       return false;
     }
-    try {
-      if (HttpConnections.isHttp(url.get())) {
-        HttpURLConnection connection = HttpConnections.open(url.get(), "HEAD", HttpConnections.CONNECT_TIMEOUT_MILLIS,
-            HttpConnections.READ_TIMEOUT_MILLIS);
-        connection.disconnect();
-        return true;
-      }
-      try (InputStream is = openStream(url.get())) {
-        return true;
-      }
+    if (HttpConnections.isHttp(url.get())) {
+      return HttpConnections.exists(url.get(), HttpConnections.CONNECT_TIMEOUT_MILLIS,
+          HttpConnections.READ_TIMEOUT_MILLIS);
+    }
+    try (InputStream is = openStream(url.get())) {
+      return true;
     } catch (Exception e) {
       return false;
     }

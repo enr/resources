@@ -25,7 +25,14 @@ class CompositeResourceLoader implements ResourceLoader {
         return location.get(path);
       }
     }
-    return new UnreadableResource(path);
+    return new UnreadableResource(path, "not supported by any of " + locationNames());
+  }
+
+  private List<String> locationNames() {
+    return locations.stream().map(prl -> {
+      Class<?> type = prl.location().getClass();
+      return type.isAnonymousClass() ? type.getName() : type.getSimpleName();
+    }).toList();
   }
 
   @Override

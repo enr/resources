@@ -6,7 +6,7 @@ public class UrlLocation implements ResourceLocation {
 
   @Override
   public Resource get(String location) {
-    return new UrlResource(location);
+    return new UrlResource(location.trim());
   }
 
   @Override

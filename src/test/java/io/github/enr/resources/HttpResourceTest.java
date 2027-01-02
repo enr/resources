@@ -8,6 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -147,6 +150,38 @@ class HttpResourceTest {
       server.start();
 
       assertThat(new HttpResource(server.url("/").toString()).exists()).isFalse();
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {405, 501})
+  void exists_shouldTryGet_whenHeadIsNotSupported(int status) throws Exception {
+    try (MockWebServer server = new MockWebServer()) {
+      server.enqueue(new MockResponse().setResponseCode(status));
+      server.enqueue(new MockResponse().setBody("content"));
+      server.enqueue(new MockResponse().setResponseCode(status));
+      server.enqueue(new MockResponse().setResponseCode(404));
+      server.start();
+
+      HttpResource resource = new HttpResource(server.url("/").toString());
+      assertThat(resource.exists()).as("GET answers 200").isTrue();
+      assertThat(resource.exists()).as("GET answers 404").isFalse();
+      assertThat(server.takeRequest().getMethod()).isEqualTo("HEAD");
+      assertThat(server.takeRequest().getMethod()).isEqualTo("GET");
+    }
+  }
+
+  @ParameterizedTest
+  @CsvSource({"?x=1, /a/q?x=1", "r, /a/r", "/r?y=2, /r?y=2"})
+  void getAsString_shouldResolveRelativeRedirects(String location, String expected) throws Exception {
+    try (MockWebServer server = new MockWebServer()) {
+      server.enqueue(new MockResponse().setResponseCode(302).addHeader("Location", location));
+      server.enqueue(new MockResponse().setBody("final"));
+      server.start();
+
+      assertThat(new HttpResource(server.url("/a/q?old=1").toString()).getAsString()).isEqualTo("final");
+      server.takeRequest();
+      assertThat(server.takeRequest().getPath()).isEqualTo(expected);
     }
   }
 }

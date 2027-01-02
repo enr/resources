@@ -7,11 +7,14 @@ import java.nio.file.Path;
 public class UnreadableResource implements Resource {
 
   private static final String UNREADABLE_RESOURCE_TPL = "Unreadable resource %s";
-  private final String location;
+  private final String message;
 
   public UnreadableResource(String location) {
-    super();
-    this.location = location;
+    this.message = UNREADABLE_RESOURCE_TPL.formatted(location);
+  }
+
+  UnreadableResource(String location, String reason) {
+    this.message = UNREADABLE_RESOURCE_TPL.formatted(location) + ": " + reason;
   }
 
   @Override
@@ -21,27 +24,27 @@ public class UnreadableResource implements Resource {
 
   @Override
   public byte[] getAsBytes() {
-    throw new ResourceLoadingException(UNREADABLE_RESOURCE_TPL.formatted(location));
+    throw new ResourceLoadingException(message);
   }
 
   @Override
   public InputStream getAsInputStream() {
-    throw new ResourceLoadingException(UNREADABLE_RESOURCE_TPL.formatted(location));
+    throw new ResourceLoadingException(message);
   }
 
   @Override
   public String getAsString() {
-    throw new ResourceLoadingException(UNREADABLE_RESOURCE_TPL.formatted(location));
+    throw new ResourceLoadingException(message);
   }
 
   @Override
   public String getAsString(Charset charset) {
-    throw new ResourceLoadingException(UNREADABLE_RESOURCE_TPL.formatted(location));
+    throw new ResourceLoadingException(message);
   }
 
   @Override
   public Path getAsPath(PathConversionStrategy strategy) {
-    throw new ResourceLoadingException(UNREADABLE_RESOURCE_TPL.formatted(location));
+    throw new ResourceLoadingException(message);
   }
 
 }

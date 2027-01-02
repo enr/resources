@@ -4,6 +4,7 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 
@@ -24,6 +25,26 @@ final class HttpConnections {
   static boolean isHttp(URL url) {
     String protocol = url.getProtocol();
     return "http".equalsIgnoreCase(protocol) || "https".equalsIgnoreCase(protocol);
+  }
+
+  /**
+   * Tells whether the URL answers with a 2xx status. It sends a HEAD request and, if the server does
+   * not support it, a GET one without reading the body.
+   */
+  static boolean exists(URL url, int connectTimeout, int readTimeout) {
+    try {
+      try {
+        open(url, "HEAD", connectTimeout, readTimeout).disconnect();
+      } catch (HttpStatusException e) {
+        if (e.status != HttpURLConnection.HTTP_BAD_METHOD && e.status != HttpURLConnection.HTTP_NOT_IMPLEMENTED) {
+          return false;
+        }
+        open(url, "GET", connectTimeout, readTimeout).disconnect();
+      }
+      return true;
+    } catch (IOException | RuntimeException e) {
+      return false;
+    }
   }
 
   /**
@@ -50,7 +71,7 @@ final class HttpConnections {
           return connection;
         }
         if (!isRedirect(code)) {
-          throw new ResourceLoadingException("HTTP error %d for URL: %s".formatted(code, current));
+          throw new HttpStatusException(code, current);
         }
         location = connection.getHeaderField("Location");
       } catch (IOException | RuntimeException e) {
@@ -97,7 +118,7 @@ final class HttpConnections {
     }
     URL next;
     try {
-      next = current.toURI().resolve(location.trim()).toURL();
+      next = resolve(current.toURI(), location.trim()).toURL();
     } catch (URISyntaxException | IllegalArgumentException e) {
       throw new ResourceLoadingException("Invalid redirect location '%s' for URL: %s".formatted(location, current), e);
     }
@@ -108,5 +129,25 @@ final class HttpConnections {
       throw new ResourceLoadingException("Refusing redirect from HTTPS to HTTP: %s -> %s".formatted(current, next));
     }
     return next;
+  }
+
+  private static URI resolve(URI current, String location) {
+    if (location.startsWith("?")) {
+      // URI.resolve would drop the last segment of the path
+      return URI.create(current.getScheme() + "://" + current.getRawAuthority() + current.getRawPath() + location);
+    }
+    return current.resolve(location);
+  }
+
+  private static final class HttpStatusException extends ResourceLoadingException {
+
+    private static final long serialVersionUID = 1L;
+
+    private final int status;
+
+    private HttpStatusException(int status, URL url) {
+      super("HTTP error %d for URL: %s".formatted(status, url));
+      this.status = status;
+    }
   }
 }
