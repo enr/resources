@@ -51,7 +51,21 @@ Path path = resource.getAsPath(PathConversionStrategy.LENIENT);
 - `LENIENT`: the original file if there is one, otherwise a temporary copy
 - `FORCE_TEMPORARY`: always a temporary copy
 
-Temporary files are not deleted by the library: delete them when you no longer need them.
+Temporary files keep the extension of the original. They are not deleted by the library: delete them when you no longer
+need them.
+
+### HTTP settings
+
+```java
+HttpOptions options = HttpOptions.defaults()       // 10 seconds to connect, 30 to read
+    .withConnectTimeout(Duration.ofSeconds(2))
+    .withReadTimeout(Duration.ofSeconds(5))
+    .withHeader("Authorization", "Bearer " + token);
+ResourceLoader resourceLoader = ResourceLoader.withHttpOptions(options);
+```
+
+The headers are sent to every HTTP(S) URL read by that loader. After a redirect they are sent only to the same scheme,
+host and port as the original URL.
 
 
 

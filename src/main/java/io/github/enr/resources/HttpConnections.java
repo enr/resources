@@ -14,9 +14,6 @@ import java.net.URL;
  */
 final class HttpConnections {
 
-  static final int CONNECT_TIMEOUT_MILLIS = 10_000;
-  static final int READ_TIMEOUT_MILLIS = 30_000;
-
   private static final int MAX_REDIRECTS = 5;
   private static final String USER_AGENT = "HttpResource/1.0";
 
@@ -31,15 +28,15 @@ final class HttpConnections {
    * Tells whether the URL answers with a 2xx status. It sends a HEAD request and, if the server does
    * not support it, a GET one without reading the body.
    */
-  static boolean exists(URL url, int connectTimeout, int readTimeout) {
+  static boolean exists(URL url, HttpOptions options) {
     try {
       try {
-        open(url, "HEAD", connectTimeout, readTimeout).disconnect();
+        open(url, "HEAD", options).disconnect();
       } catch (HttpStatusException e) {
         if (e.status != HttpURLConnection.HTTP_BAD_METHOD && e.status != HttpURLConnection.HTTP_NOT_IMPLEMENTED) {
           return false;
         }
-        open(url, "GET", connectTimeout, readTimeout).disconnect();
+        open(url, "GET", options).disconnect();
       }
       return true;
     } catch (IOException | RuntimeException e) {
@@ -52,7 +49,7 @@ final class HttpConnections {
    *
    * @throws ResourceLoadingException for non 2xx responses, invalid or too many redirects
    */
-  static HttpURLConnection open(URL url, String method, int connectTimeout, int readTimeout) throws IOException {
+  static HttpURLConnection open(URL url, String method, HttpOptions options) throws IOException {
     URL current = url;
     for (int redirects = 0;; redirects++) {
       if (!isHttp(current)) {
@@ -63,9 +60,12 @@ final class HttpConnections {
       try {
         connection.setInstanceFollowRedirects(false);
         connection.setRequestMethod(method);
-        connection.setConnectTimeout(connectTimeout);
-        connection.setReadTimeout(readTimeout);
+        connection.setConnectTimeout(options.connectTimeoutMillis());
+        connection.setReadTimeout(options.readTimeoutMillis());
         connection.setRequestProperty("User-Agent", USER_AGENT);
+        if (sameOrigin(url, current)) {
+          options.headers().forEach(connection::setRequestProperty);
+        }
         int code = connection.getResponseCode();
         if (code >= 200 && code < 300) {
           return connection;
@@ -89,8 +89,8 @@ final class HttpConnections {
   /**
    * Opens a GET connection and returns its body; closing the stream disconnects the connection.
    */
-  static InputStream openStream(URL url, int connectTimeout, int readTimeout) throws IOException {
-    HttpURLConnection connection = open(url, "GET", connectTimeout, readTimeout);
+  static InputStream openStream(URL url, HttpOptions options) throws IOException {
+    HttpURLConnection connection = open(url, "GET", options);
     try {
       return new FilterInputStream(connection.getInputStream()) {
         @Override
@@ -106,6 +106,15 @@ final class HttpConnections {
       connection.disconnect();
       throw e;
     }
+  }
+
+  private static boolean sameOrigin(URL a, URL b) {
+    return a.getProtocol().equalsIgnoreCase(b.getProtocol()) && a.getHost().equalsIgnoreCase(b.getHost())
+        && port(a) == port(b);
+  }
+
+  private static int port(URL url) {
+    return url.getPort() == -1 ? url.getDefaultPort() : url.getPort();
   }
 
   private static boolean isRedirect(int code) {

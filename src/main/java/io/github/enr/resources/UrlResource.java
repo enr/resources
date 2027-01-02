@@ -7,8 +7,19 @@ import java.util.Optional;
 
 public class UrlResource extends AbstractUrlResource {
 
+  private final HttpOptions httpOptions;
+
   public UrlResource(String location) {
-    super(location);
+    this(location, HttpOptions.defaults());
+  }
+
+  /**
+   * @param location the URL
+   * @param httpOptions the settings used if it is an HTTP(S) URL
+   */
+  public UrlResource(String location, HttpOptions httpOptions) {
+    super(location, httpOptions);
+    this.httpOptions = httpOptions;
   }
 
   /**
@@ -22,8 +33,7 @@ public class UrlResource extends AbstractUrlResource {
       return false;
     }
     if (HttpConnections.isHttp(url.get())) {
-      return HttpConnections.exists(url.get(), HttpConnections.CONNECT_TIMEOUT_MILLIS,
-          HttpConnections.READ_TIMEOUT_MILLIS);
+      return HttpConnections.exists(url.get(), httpOptions);
     }
     try (InputStream is = openStream(url.get())) {
       return true;

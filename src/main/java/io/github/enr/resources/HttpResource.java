@@ -7,16 +7,37 @@ import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Objects;
 
 public class HttpResource implements Resource {
 
-  private static final int EXISTS_TIMEOUT_MILLIS = 5000;
+  private static final Duration EXISTS_TIMEOUT = Duration.ofSeconds(5);
+  private static final HttpOptions DEFAULT_EXISTS_OPTIONS =
+      HttpOptions.defaults().withConnectTimeout(EXISTS_TIMEOUT).withReadTimeout(EXISTS_TIMEOUT);
 
   private final String location;
   private final URL url;
+  private final HttpOptions options;
+  private final HttpOptions existsOptions;
 
+  /**
+   * Uses the default settings, with timeouts of 5 seconds for {@link #exists()}.
+   */
   public HttpResource(String location) {
+    this(location, HttpOptions.defaults(), DEFAULT_EXISTS_OPTIONS);
+  }
+
+  /**
+   * Uses the given settings for all the requests.
+   */
+  public HttpResource(String location, HttpOptions options) {
+    this(location, options, options);
+  }
+
+  private HttpResource(String location, HttpOptions options, HttpOptions existsOptions) {
+    this.options = Objects.requireNonNull(options, "options must not be null");
+    this.existsOptions = existsOptions;
     this.location = location;
     URL parsed;
     try {
@@ -32,7 +53,7 @@ public class HttpResource implements Resource {
 
   @Override
   public boolean exists() {
-    return HttpConnections.exists(url, EXISTS_TIMEOUT_MILLIS, EXISTS_TIMEOUT_MILLIS);
+    return HttpConnections.exists(url, existsOptions);
   }
 
   @Override
@@ -47,8 +68,7 @@ public class HttpResource implements Resource {
   @Override
   public InputStream getAsInputStream() {
     try {
-      return HttpConnections.openStream(url, HttpConnections.CONNECT_TIMEOUT_MILLIS,
-          HttpConnections.READ_TIMEOUT_MILLIS);
+      return HttpConnections.openStream(url, options);
     } catch (IOException e) {
       throw new ResourceLoadingException("Error opening HTTP connection: " + location, e);
     }
@@ -70,7 +90,7 @@ public class HttpResource implements Resource {
     if (strategy == PathConversionStrategy.STRICT) {
       throw new ResourceLoadingException("Cannot convert HTTP resource to Path with STRICT strategy");
     }
-    return TempFiles.copyToTempFile("http-resource-", this::getAsInputStream);
+    return TempFiles.copyToTempFile("http-resource-", TempFiles.extensionOf(url.getPath()), this::getAsInputStream);
   }
 
 }

@@ -14,6 +14,13 @@ public interface ResourceLoader {
     return forLocations(StandardLocations.withConventionalPriority());
   }
 
+  /**
+   * Like {@link #defaultInstance()}, with the given settings for HTTP(S) URLs.
+   */
+  public static ResourceLoader withHttpOptions(HttpOptions httpOptions) {
+    return forLocations(StandardLocations.withConventionalPriority(httpOptions));
+  }
+
   public static ResourceLoader forLocations(PrioritizableResourceLocation... locations) {
     if (locations == null || locations.length < 1) {
       throw new IllegalArgumentException("Locations must not be empty");
